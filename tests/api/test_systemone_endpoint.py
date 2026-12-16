@@ -78,15 +78,15 @@ async def test_request_id_is_generated_when_absent_or_unusable(
 async def test_image_resolution_setting_reaches_upstream(
     upstream: Any, make_gateway: GatewayFactory
 ) -> None:
-    gw = await make_gateway(gemini_image_resolution="low", gemini_model="gemini-decision-2")
+    gw = await make_gateway(gemini_image_resolution="low", gemini_model="gemini-decision-1")
     name = "02_image_assets.request.json"
     upstream.side_effect = [ok(name)]
     response = await gw.client.post(SO, json=load_fixture("systemone", name))
     assert response.status_code == 200
     sent = json.loads(upstream.calls.last.request.content)
-    assert sent["model"] == "gemini-decision-2"
+    assert sent["model"] == "gemini-decision-1"
     assert [b["resolution"] for b in sent["input"] if b["type"] == "image"] == ["low", "low"]
-    assert response.json()["model"] == "gemini-decision-2"
+    assert response.json()["model"] == "gemini-decision-1"
 
 
 async def test_translation_errors_are_400_with_detail_string(

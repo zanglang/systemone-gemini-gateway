@@ -64,7 +64,7 @@ async def test_success_records_all_instruments(upstream: Any, gateway: Gateway) 
     assert dict(duration[0].attributes) == {
         "gen_ai.operation.name": "decide",
         "gen_ai.provider.name": "gcp.gemini",
-        "gen_ai.request.model": "gemini-decision-1",
+        "gen_ai.request.model": "gemini-decision-2",
     }
 
     tokens = point_map(gateway, "gen_ai.client.token.usage")

@@ -30,7 +30,7 @@ def asset(fmt: str = "png", data: str | None = None) -> dict[str, str]:
 
 
 def run(request: SystemOneRequest, **kw: Any) -> dict[str, Any]:
-    return translate_request(request, model="gemini-decision-1", **kw).payload
+    return translate_request(request, model="gemini-decision-2", **kw).payload
 
 
 def test_reference_in_state_with_backticks() -> None:

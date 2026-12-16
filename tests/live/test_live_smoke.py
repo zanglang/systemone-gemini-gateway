@@ -61,7 +61,7 @@ async def test_live_fixture_one_with_an_image() -> None:
         response = await client.post("/v1/systemone", json=body)
     assert response.status_code == 200, response.text
     out = response.json()
-    assert out["model"] == "gemini-decision-1"
+    assert out["model"] == "gemini-decision-2"
     assert list(out["answers"]) == ["is it a bug?", "severity", "team"]
     assert out["answers"]["is it a bug?"]["type"] == "noul"
     team = out["answers"]["team"]

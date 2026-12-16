@@ -72,12 +72,12 @@ tests:
           value:
             PORT: "8080"
             METRICS_PORT: "9464"
-            GEMINI_MODEL: gemini-decision-1
+            GEMINI_MODEL: gemini-decision-2
             GEMINI_BASE_URL: https://generativelanguage.googleapis.com
             UPSTREAM_TIMEOUT_SECONDS: "30"
             UPSTREAM_MAX_RETRIES: "2"
             MAX_BODY_BYTES: "20971520"
-            ADVERTISED_MODELS: jev-latest,gemini-decision-1
+            ADVERTISED_MODELS: jev-latest,gemini-decision-2
             LOG_LEVEL: INFO
             LOG_FORMAT: json
             OTEL_SERVICE_NAME: systemone-gemini-gateway

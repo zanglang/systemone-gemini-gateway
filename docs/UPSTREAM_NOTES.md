@@ -70,3 +70,20 @@ tool, not a raw HTML download, so the "still uncertain" items below matter.
   stay open so probes and `helm test` work when `INBOUND_API_KEYS` is set.
 - **Redaction ignores secrets shorter than 4 characters**, because replacing every "a" would make
   logs unreadable.
+
+## gemini-decision-2 (checked 2026-12-16)
+
+Checked against https://aistudio.google.com/docs/decisions-api through a summarising fetch tool.
+
+- Same endpoint (`POST /v1beta/decisions`), request fields, question types (`noul`, `choice`,
+  `score`; still no `box`), limits, image resolutions, `usage` fields and safety error codes as
+  version 1. The limits table is not model-specific.
+- `noul` values span the full [0, 1] range (version 1: 0.01 to 0.99). `noul` confidence can reach
+  1.0 (version 1: 0.5 to 0.99). The gateway drops `noul` confidence, so only the value range
+  reaches clients.
+- `score` confidence is "spread-aware" instead of `max(probabilities)`. The gateway passes it
+  through unchanged.
+- Google says the upgrade "isn't a drop-in swap for thresholded logic" and advises recalibrating
+  thresholds. The gateway itself has no range checks on these values, so no parsing changes were
+  needed.
+- `gemini-decision-1` is still documented and has no deprecation notice, so `GEMINI_MODEL` can pin it.

@@ -15,11 +15,11 @@ from tests.conftest import fixture_names, load_fixture
 
 def prepared(name: str = "01_ticket_triage.request.json") -> TranslatedRequest:
     request = SystemOneRequest.model_validate(load_fixture("systemone", name))
-    return translate_request(request, model="gemini-decision-1")
+    return translate_request(request, model="gemini-decision-2")
 
 
 def run(body: Any, name: str = "01_ticket_triage.request.json") -> dict[str, Any]:
-    return translate_response(prepared(name), body, model="gemini-decision-1")
+    return translate_response(prepared(name), body, model="gemini-decision-2")
 
 
 @pytest.mark.parametrize("name", fixture_names())
