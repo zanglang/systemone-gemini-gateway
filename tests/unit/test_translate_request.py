@@ -23,7 +23,7 @@ def req(
 
 
 def tr(request: SystemOneRequest, **kw: Any) -> TranslatedRequest:
-    return translate_request(request, model="gemini-decision-1", **kw)
+    return translate_request(request, model="gemini-decision-2", **kw)
 
 
 def one(question: dict[str, Any]) -> dict[str, Any]:
@@ -83,7 +83,8 @@ def test_choice_needs_two_options(criteria: dict[str, Any]) -> None:
     with pytest.raises(TranslationError) as exc:
         tr(req(questions={"pick": {"type": "choice", "instructions": "i", "criteria": criteria}}))
     assert (
-        exc.value.detail == "choice question 'pick' needs at least 2 options for gemini-decision-1"
+        exc.value.detail
+        == "choice question 'pick' needs at least 2 options for the Gemini Decisions API"
     )
 
 

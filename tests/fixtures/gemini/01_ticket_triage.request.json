@@ -1,5 +1,5 @@
 {
-  "model": "gemini-decision-1",
+  "model": "gemini-decision-2",
   "input": "{\"ticket\":\"Checkout is blank after I click Pay\",\"tier\":\"enterprise\"}",
   "questions": {
     "q0": {

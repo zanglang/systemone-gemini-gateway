@@ -11,18 +11,18 @@ from tests.conftest import Gateway, GatewayFactory
 
 
 async def test_models_lists_advertised_models(make_gateway: GatewayFactory) -> None:
-    gw = await make_gateway(advertised_models="jev-latest, gemini-decision-1 ,extra")
+    gw = await make_gateway(advertised_models="jev-latest, gemini-decision-2 ,extra")
     response = await gw.client.get("/v1/models")
     assert response.status_code == 200
     body = response.json()
     assert body["object"] == "list"
-    assert [m["id"] for m in body["data"]] == ["jev-latest", "gemini-decision-1", "extra"]
+    assert [m["id"] for m in body["data"]] == ["jev-latest", "gemini-decision-2", "extra"]
     assert all(m["object"] == "model" for m in body["data"])
 
 
 async def test_models_default(gateway: Gateway) -> None:
     ids = [m["id"] for m in (await gateway.client.get("/v1/models")).json()["data"]]
-    assert ids == ["jev-latest", "gemini-decision-1"]
+    assert ids == ["jev-latest", "gemini-decision-2"]
 
 
 async def test_health_and_ready_make_no_upstream_calls(upstream: Any, gateway: Gateway) -> None:

@@ -19,13 +19,13 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = Field(min_length=1)
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
-    gemini_model: str = "gemini-decision-1"
+    gemini_model: str = "gemini-decision-2"
     gemini_image_resolution: Literal["low", "medium", "high", "ultra_high"] | None = None
     inbound_api_keys: str = ""
     upstream_timeout_seconds: float = Field(default=30, gt=0)
     upstream_max_retries: int = Field(default=2, ge=0)
     max_body_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
-    advertised_models: str = "jev-latest,gemini-decision-1"
+    advertised_models: str = "jev-latest,gemini-decision-2"
     log_level: str = "INFO"
     log_format: Literal["json", "text"] = "json"
     otel_service_name: str = "systemone-gemini-gateway"

@@ -2,7 +2,7 @@
 
 A small HTTP service (Python 3.12, FastAPI) that accepts requests in
 **TypeSafe's System One API format** (`POST /v1/systemone`) and answers them
-with **Google's Gemini Decisions API** (`gemini-decision-1`,
+with **Google's Gemini Decisions API** (`gemini-decision-2`,
 `POST /v1beta/decisions`). Clients keep speaking System One; the gateway
 translates the request, calls Gemini, and translates the answers back.
 
@@ -121,13 +121,13 @@ To require a bearer token, add `-e INBOUND_API_KEYS=secret1,secret2` and send
 |---|---|---|
 | `GEMINI_API_KEY` | required | Startup fails with a clear error if missing. |
 | `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com` | |
-| `GEMINI_MODEL` | `gemini-decision-1` | |
+| `GEMINI_MODEL` | `gemini-decision-2` | Set `gemini-decision-1` to pin the older model (see below). |
 | `GEMINI_IMAGE_RESOLUTION` | unset | `low\|medium\|high\|ultra_high` |
 | `INBOUND_API_KEYS` | empty | Comma-separated bearer tokens. Empty disables auth (one WARNING at startup). |
 | `UPSTREAM_TIMEOUT_SECONDS` | `30` | |
 | `UPSTREAM_MAX_RETRIES` | `2` | |
 | `MAX_BODY_BYTES` | `20971520` | 20 MiB |
-| `ADVERTISED_MODELS` | `jev-latest,gemini-decision-1` | Returned by `GET /v1/models`. |
+| `ADVERTISED_MODELS` | `jev-latest,gemini-decision-2` | Returned by `GET /v1/models`. |
 | `LOG_LEVEL` | `INFO` | |
 | `LOG_FORMAT` | `json` | `json\|text` |
 | `OTEL_SERVICE_NAME` | `systemone-gemini-gateway` | |
@@ -137,6 +137,20 @@ To require a bearer token, add `-e INBOUND_API_KEYS=secret1,secret2` and send
 | `METRICS_PORT` | `9464` | Prometheus scrape port. |
 | `PORT` | `8080` | |
 | `POD_NAME`, `POD_NAMESPACE` | unset | Become `k8s.pod.name` / `k8s.namespace.name` resource attributes (the chart sets them via the downward API). |
+
+### Model version
+
+The default upstream model is `gemini-decision-2`. Request and response fields are the same as
+`gemini-decision-1`, but Google changed the values, so thresholds tuned on version 1 need
+recalibrating:
+
+- `noul` answers cover the full 0 to 1 range (version 1 returned 0.01 to 0.99). Clients that
+  treat 0.01 or 0.99 as "certain" should drop that assumption.
+- `score` confidence now reflects how tightly the probabilities cluster around the returned
+  score, instead of the largest single probability. `choice` confidence is unchanged.
+
+To stay on the old model, set `GEMINI_MODEL=gemini-decision-1` (chart: `gemini.model`) and add it
+to `ADVERTISED_MODELS` if clients read `GET /v1/models`.
 
 The gateway logs structured JSON to stdout and never logs state, instructions,
 criteria, asset data, inbound tokens or the Gemini key. It runs one uvicorn
@@ -172,7 +186,7 @@ Main values (see `values.yaml` and `values.schema.json` for everything):
 | Key | Default | Purpose |
 |---|---|---|
 | `image.repository` / `tag` / `digest` | `ghcr.io/zanglang/systemone-gemini-gateway` / `""` (= appVersion) / `""` | Digest wins over tag. |
-| `gemini.model`, `gemini.baseUrl`, `gemini.imageResolution` | `gemini-decision-1`, Google endpoint, `""` | Upstream settings. |
+| `gemini.model`, `gemini.baseUrl`, `gemini.imageResolution` | `gemini-decision-2`, Google endpoint, `""` | Upstream settings. |
 | `externalSecret.*`, `existingSecret`, `secret.*` | see below | Secret source (exactly one). |
 | `secretKeys.geminiApiKey` / `inboundApiKeys` | `GEMINI_API_KEY` / `INBOUND_API_KEYS` | Keys the pod reads from the Secret. |
 | `config.*` | timeouts, retries, body limit, models, log level/format | Maps to the env vars above. |

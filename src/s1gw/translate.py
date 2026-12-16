@@ -30,7 +30,8 @@ MIN_SCORE_LEVELS = 2
 MAX_SCORE_LEVELS = 10  # System One maximum (Gemini allows 255)
 
 BOX_MESSAGE = (
-    "box questions are not supported by this gateway (gemini-decision-1 has no bounding-box type)"
+    "box questions are not supported by this gateway "
+    "(the Gemini Decisions API has no bounding-box type)"
 )
 MIME_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg"}
 
@@ -116,7 +117,7 @@ def _translate_choice(qid: str, q: Question, relabel: _Relabeler) -> dict[str, A
         raise TranslationError(f"choice question '{qid}' criteria must be an object")
     if len(criteria) < 2:
         raise TranslationError(
-            f"choice question '{qid}' needs at least 2 options for gemini-decision-1"
+            f"choice question '{qid}' needs at least 2 options for the Gemini Decisions API"
         )
     if len(criteria) > MAX_CHOICE_OPTIONS:
         raise TranslationError(
@@ -143,7 +144,8 @@ def _translate_score(qid: str, q: Question, relabel: _Relabeler) -> dict[str, An
         raise TranslationError(f"score question '{qid}' criteria must be an array")
     if len(levels) < MIN_SCORE_LEVELS:
         raise TranslationError(
-            f"score question '{qid}' needs at least {MIN_SCORE_LEVELS} levels for gemini-decision-1"
+            f"score question '{qid}' needs at least {MIN_SCORE_LEVELS} levels "
+            "for the Gemini Decisions API"
         )
     if len(levels) > MAX_SCORE_LEVELS:
         raise TranslationError(f"score question '{qid}' has more than {MAX_SCORE_LEVELS} levels")

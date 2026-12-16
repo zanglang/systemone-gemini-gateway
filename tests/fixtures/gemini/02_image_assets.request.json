@@ -1,5 +1,5 @@
 {
-  "model": "gemini-decision-1",
+  "model": "gemini-decision-2",
   "input": [
     {
       "type": "text",

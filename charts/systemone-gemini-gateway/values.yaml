@@ -23,7 +23,7 @@ fullnameOverride: ""
 
 gemini:
   # -- Gemini model every request is routed to (env GEMINI_MODEL).
-  model: gemini-decision-1
+  model: gemini-decision-2
   # -- Gemini API base URL (env GEMINI_BASE_URL).
   baseUrl: https://generativelanguage.googleapis.com
   # -- Resolution for image inputs: low|medium|high|ultra_high. Empty leaves it unset.
@@ -100,7 +100,7 @@ config:
   # -- Maximum request body size in bytes (env MAX_BODY_BYTES).
   maxBodyBytes: 20971520
   # -- Comma-separated model names returned by GET /v1/models (env ADVERTISED_MODELS).
-  advertisedModels: "jev-latest,gemini-decision-1"
+  advertisedModels: "jev-latest,gemini-decision-2"
   # -- Log level (env LOG_LEVEL).
   logLevel: INFO
   # -- Log format: json|text (env LOG_FORMAT).

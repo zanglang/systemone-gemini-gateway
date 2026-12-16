@@ -47,7 +47,7 @@ externalSecret:
 config:
   upstreamTimeoutSeconds: 45
   upstreamMaxRetries: 3
-  advertisedModels: "jev-latest,gemini-decision-1"
+  advertisedModels: "jev-latest,gemini-decision-2"
   logLevel: DEBUG
   logFormat: text
 
