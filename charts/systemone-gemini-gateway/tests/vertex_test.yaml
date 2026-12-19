@@ -1,0 +1,63 @@
+suite: Vertex backend
+templates:
+  - templates/configmap.yaml
+  - templates/deployment.yaml
+set:
+  existingSecret: inbound
+tests:
+  - it: keeps the Developer API default
+    template: templates/configmap.yaml
+    asserts:
+      - isNull:
+          path: data.GEMINI_BACKEND
+      - equal:
+          path: data.GEMINI_BASE_URL
+          value: https://generativelanguage.googleapis.com
+  - it: renders Vertex routing without a Developer API base URL
+    template: templates/configmap.yaml
+    set:
+      gemini.backend: vertex
+      gemini.vertex.project: test-project
+      gemini.vertex.location: eu
+    asserts:
+      - equal:
+          path: data.GEMINI_BACKEND
+          value: vertex
+      - equal:
+          path: data.VERTEX_PROJECT
+          value: test-project
+      - equal:
+          path: data.VERTEX_LOCATION
+          value: eu
+      - isNull:
+          path: data.GEMINI_BASE_URL
+  - it: mounts ADC read-only and omits the Gemini API key
+    template: templates/deployment.yaml
+    set:
+      gemini.backend: vertex
+      gemini.vertex.project: test-project
+      gemini.vertex.credentialsSecret: vertex-adc-config
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GEMINI_API_KEY
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GOOGLE_APPLICATION_CREDENTIALS
+            value: /var/run/s1gw/google/credentials.json
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: vertex-adc
+            mountPath: /var/run/s1gw/google
+            readOnly: true
+  - it: refuses Vertex without a project
+    template: templates/deployment.yaml
+    set:
+      gemini.backend: vertex
+    asserts:
+      - failedTemplate:
+          errorPattern: "gemini.vertex.project is required"

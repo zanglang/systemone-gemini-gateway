@@ -119,8 +119,11 @@ To require a bearer token, add `-e INBOUND_API_KEYS=secret1,secret2` and send
 
 | Variable | Default | Notes |
 |---|---|---|
-| `GEMINI_API_KEY` | required | Startup fails with a clear error if missing. |
-| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com` | |
+| `GEMINI_BACKEND` | `developer` | Set `vertex` to opt into Vertex AI. |
+| `GEMINI_API_KEY` | required for `developer` | Not used by Vertex AI. |
+| `VERTEX_PROJECT` | required for `vertex` | Google Cloud project ID or number used for requests and quota. |
+| `VERTEX_LOCATION` | `global` | Vertex Decisions supports `global`, `us`, or `eu`. |
+| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com` | Developer API only; Vertex hosts are selected by location. |
 | `GEMINI_MODEL` | `gemini-decision-2` | Set `gemini-decision-1` to pin the older model (see below). |
 | `GEMINI_IMAGE_RESOLUTION` | unset | `low\|medium\|high\|ultra_high` |
 | `INBOUND_API_KEYS` | empty | Comma-separated bearer tokens. Empty disables auth (one WARNING at startup). |
@@ -137,6 +140,33 @@ To require a bearer token, add `-e INBOUND_API_KEYS=secret1,secret2` and send
 | `METRICS_PORT` | `9464` | Prometheus scrape port. |
 | `PORT` | `8080` | |
 | `POD_NAME`, `POD_NAMESPACE` | unset | Become `k8s.pod.name` / `k8s.namespace.name` resource attributes (the chart sets them via the downward API). |
+
+### Vertex AI (Preview)
+
+Set `GEMINI_BACKEND=vertex` and `VERTEX_PROJECT=<project>`. The gateway uses
+Google Application Default Credentials (ADC) and sends OAuth tokens only to the documented
+Vertex Decisions hosts. The inbound System One endpoint and its authentication are unchanged.
+The Developer API stays the default; there is no cross-backend fallback.
+
+Enable the Vertex AI API on the selected project. Give the runtime identity
+`aiplatform.endpoints.predict`; user ADC also needs `serviceusage.services.use`
+on the quota project. For Kubernetes, prefer a keyless workload identity. If it requires an
+ADC configuration file, point Helm at an existing Secret with `gemini.vertex.credentialsSecret`
+and optionally `gemini.vertex.credentialsKey` (defaults to `credentials.json`). Never put
+credentials into Helm values. Keep the inbound bearer-token Secret configured separately.
+Set `gemini.backend: vertex`, `gemini.vertex.project`, and optionally
+`gemini.vertex.location`. If egress is restricted, allow the selected Vertex endpoint and
+the OAuth/STS endpoints required by the chosen identity mechanism. Readiness probes do not
+contact Google; send one synthetic request to verify credentials, access, and the response.
+
+Run one synthetic end-to-end request with the intended project and ADC:
+
+```sh
+RUN_VERTEX_LIVE=1 VERTEX_PROJECT=my-project uv run pytest --no-cov tests/live/test_vertex_smoke.py
+```
+
+
+See the [Vertex Decisions developer guide](https://docs.cloud.google.com/gemini/platform/models/capabilities/decisions/developer-guide).
 
 ### Model version
 

@@ -62,11 +62,16 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
+            {{- if eq .Values.gemini.backend "developer" }}
             - name: GEMINI_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ include "s1gw.secretName" . }}
                   key: {{ .Values.secretKeys.geminiApiKey }}
+            {{- else if .Values.gemini.vertex.credentialsSecret }}
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /var/run/s1gw/google/credentials.json
+            {{- end }}
             - name: INBOUND_API_KEYS
               valueFrom:
                 secretKeyRef:
@@ -93,7 +98,20 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- if and (eq .Values.gemini.backend "vertex") .Values.gemini.vertex.credentialsSecret }}
+            - name: vertex-adc
+              mountPath: /var/run/s1gw/google
+              readOnly: true
+            {{- end }}
       volumes:
+        {{- if and (eq .Values.gemini.backend "vertex") .Values.gemini.vertex.credentialsSecret }}
+        - name: vertex-adc
+          secret:
+            secretName: {{ .Values.gemini.vertex.credentialsSecret | quote }}
+            items:
+              - key: {{ .Values.gemini.vertex.credentialsKey | quote }}
+                path: credentials.json
+        {{- end }}
         - name: tmp
           emptyDir: {}
       {{- with .Values.nodeSelector }}
