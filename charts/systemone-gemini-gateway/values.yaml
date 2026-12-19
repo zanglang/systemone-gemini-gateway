@@ -22,6 +22,14 @@ nameOverride: ""
 fullnameOverride: ""
 
 gemini:
+  # -- developer (API key) or vertex (Google Application Default Credentials).
+  backend: developer
+  vertex:
+    project: ""
+    location: global
+    # -- Optional Secret containing an ADC configuration file. Prefer keyless credentials.
+    credentialsSecret: ""
+    credentialsKey: credentials.json
   # -- Gemini model every request is routed to (env GEMINI_MODEL).
   model: gemini-decision-2
   # -- Gemini API base URL (env GEMINI_BASE_URL).

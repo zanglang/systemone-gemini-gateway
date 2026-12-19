@@ -1,7 +1,7 @@
 """FastAPI application factory.
 
 ``s1gw.main:app`` imports cleanly with no environment variables set: settings are loaded and
-validated in the lifespan, so a missing ``GEMINI_API_KEY`` makes *startup* fail with a clear error.
+validated in the lifespan, so missing backend configuration fails at startup.
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ from s1gw.models_systemone import SystemOneRequest
 from s1gw.telemetry import Metrics
 from s1gw.translate import translate_request, translate_response
 from s1gw.upstream import CallStats, GeminiDecisionsClient, Jitter, Sleep
+from s1gw.vertex import VertexAuth, vertex_url
 
 logger = logging.getLogger("s1gw")
 access_logger = logging.getLogger("s1gw.access")
@@ -219,6 +220,11 @@ def create_app(
             extra["sleep"] = sleep
         if jitter is not None:
             extra["jitter"] = jitter
+        if cfg.gemini_backend == "vertex":
+            extra["vertex_url"] = vertex_url(cfg.vertex_project, cfg.vertex_location)
+            extra["vertex_headers"] = VertexAuth(
+                cfg.vertex_project, cfg.upstream_timeout_seconds
+            ).headers
         app.state.settings = cfg
         app.state.metrics = Metrics(provider, model=cfg.gemini_model)
         app.state.client = GeminiDecisionsClient(
