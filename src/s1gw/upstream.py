@@ -34,6 +34,7 @@ BACKOFF_CAP_SECONDS = 4.0
 
 Sleep = Callable[[float], Awaitable[None]]
 Jitter = Callable[[], float]
+VertexHeaders = Callable[[str], Awaitable[dict[str, str]]]
 
 
 @dataclass
@@ -66,10 +67,13 @@ class GeminiDecisionsClient:
         max_retries: int,
         sleep: Sleep = asyncio.sleep,
         jitter: Jitter = random.random,
+        vertex_url: str | None = None,
+        vertex_headers: VertexHeaders | None = None,
     ) -> None:
         self._http = http
         self._api_key = api_key
-        self._url = f"{base_url.rstrip('/')}/v1beta/decisions"
+        self._url = vertex_url or f"{base_url.rstrip('/')}/v1beta/decisions"
+        self._vertex_headers = vertex_headers
         self._max_retries = max_retries
         self._sleep = sleep
         self._jitter = jitter
@@ -82,14 +86,18 @@ class GeminiDecisionsClient:
 
     async def decide(self, payload: dict[str, Any], stats: CallStats) -> Any:
         """POST the payload, retrying on 429/503/timeouts/connect errors. Returns parsed JSON."""
-        # Only x-goog-api-key goes out; inbound headers are never forwarded.
-        headers = {"x-goog-api-key": self._api_key, "content-type": "application/json"}
         attempt = 0
         while True:
             retry_after: str | None = None
             reason: str
             failure: GatewayError
             try:
+                # These are gateway-owned credentials, never the inbound bearer token.
+                headers = {"content-type": "application/json"}
+                if self._vertex_headers is not None:
+                    headers.update(await self._vertex_headers(self._url))
+                else:
+                    headers["x-goog-api-key"] = self._api_key
                 response = await self._http.post(self._url, json=payload, headers=headers)
             except httpx.TimeoutException:
                 reason, failure = "timeout", UpstreamTimeoutError()
@@ -98,7 +106,13 @@ class GeminiDecisionsClient:
             else:
                 stats.upstream_status = response.status_code
                 if response.status_code == 200:
-                    return self._parse_success(response)
+                    result = self._parse_success(response)
+                    if self._vertex_headers is not None and isinstance(result, dict):
+                        feedback = result.get("prompt_feedback")
+                        code = feedback.get("block_reason") if isinstance(feedback, dict) else None
+                        if isinstance(code, str) and code in SAFETY_CODES | {"other"}:
+                            raise UpstreamSafetyError(code, "upstream blocked the request")
+                    return result
                 retry_after = response.headers.get("retry-after")
                 if response.status_code == 429:
                     reason, failure = "429", UpstreamRateLimitedError(retry_after)
@@ -121,6 +135,9 @@ class GeminiDecisionsClient:
             raise InvalidUpstreamResponseError() from exc
 
     def _redact(self, text: str) -> str:
+        if self._vertex_headers is not None:
+            # Never return Vertex diagnostics that could echo a short-lived credential.
+            return "invalid request"
         return text.replace(self._api_key, "[REDACTED]")
 
     def _map_error(self, response: httpx.Response) -> GatewayError:

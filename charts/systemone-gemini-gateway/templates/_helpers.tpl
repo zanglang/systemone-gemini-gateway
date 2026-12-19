@@ -111,7 +111,13 @@ Deployment does not need to include another template file.
 PORT: {{ .Values.service.port | int64 | quote }}
 METRICS_PORT: {{ .Values.service.metricsPort | int64 | quote }}
 GEMINI_MODEL: {{ .Values.gemini.model | quote }}
+{{- if eq .Values.gemini.backend "vertex" }}
+GEMINI_BACKEND: "vertex"
+VERTEX_PROJECT: {{ required "gemini.vertex.project is required when gemini.backend=vertex" .Values.gemini.vertex.project | quote }}
+VERTEX_LOCATION: {{ .Values.gemini.vertex.location | quote }}
+{{- else }}
 GEMINI_BASE_URL: {{ .Values.gemini.baseUrl | quote }}
+{{- end }}
 {{- with .Values.gemini.imageResolution }}
 GEMINI_IMAGE_RESOLUTION: {{ . | quote }}
 {{- end }}
@@ -133,7 +139,9 @@ OTEL_EXPORTER_OTLP_PROTOCOL: {{ .Values.otel.otlpProtocol | quote }}
 stringData for the chart-managed Secret (secret.create=true). Also hashed into checksum/secret.
 */}}
 {{- define "s1gw.secretData" -}}
+{{- if eq .Values.gemini.backend "developer" }}
 {{ .Values.secretKeys.geminiApiKey }}: {{ required "secret.geminiApiKey is required when secret.create=true" .Values.secret.geminiApiKey | quote }}
+{{- end }}
 {{- with .Values.secret.inboundApiKeys }}
 {{ $.Values.secretKeys.inboundApiKeys }}: {{ . | quote }}
 {{- end }}

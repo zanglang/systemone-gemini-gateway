@@ -26,6 +26,17 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "backend": { "type": "string", "enum": ["developer", "vertex"] },
+        "vertex": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "project": { "type": "string", "pattern": "^(?:[a-z][a-z0-9-]{4,28}[a-z0-9]|[0-9]+)?$" },
+            "location": { "type": "string", "enum": ["global", "us", "eu"] },
+            "credentialsSecret": { "type": "string" },
+            "credentialsKey": { "type": "string", "minLength": 1 }
+          }
+        },
         "model": { "type": "string", "minLength": 1 },
         "baseUrl": { "type": "string", "minLength": 1 },
         "imageResolution": {

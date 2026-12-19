@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,7 +17,10 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(extra="ignore", populate_by_name=True)
 
-    gemini_api_key: str = Field(min_length=1)
+    gemini_backend: Literal["developer", "vertex"] = "developer"
+    gemini_api_key: str = ""
+    vertex_project: str = Field(default="", pattern=r"^(?:[a-z][a-z0-9-]{4,28}[a-z0-9]|[0-9]+)?$")
+    vertex_location: Literal["global", "us", "eu"] = "global"
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
     gemini_model: str = "gemini-decision-2"
     gemini_image_resolution: Literal["low", "medium", "high", "ultra_high"] | None = None
@@ -56,6 +59,19 @@ class Settings(BaseSettings):
         if bad:
             raise ValueError(f"unsupported exporter(s) {bad}; use otlp, prometheus or none")
         return value
+
+    @model_validator(mode="after")
+    def _check_backend(self) -> Settings:
+        loc: str | None = None
+        if self.gemini_backend == "developer" and not self.gemini_api_key.strip():
+            loc = "gemini_api_key"
+        elif self.gemini_backend == "vertex" and not self.vertex_project:
+            loc = "vertex_project"
+        if loc is not None:
+            raise ValidationError.from_exception_data(
+                "Settings", [{"type": "missing", "loc": (loc,), "input": None}]
+            )
+        return self
 
     @property
     def inbound_keys(self) -> list[str]:
