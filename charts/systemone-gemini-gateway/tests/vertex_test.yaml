@@ -55,7 +55,7 @@ tests:
             mountPath: /var/run/s1gw/google
             readOnly: true
   - it: refuses Vertex without a project
-    template: templates/configmap.yaml
+    template: templates/deployment.yaml
     set:
       gemini.backend: vertex
     asserts:
